@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>每日 To-do List ｜ 個人平衡計分卡</title>
     <meta name="description" content="個人平衡計分卡與每日 To-do List，涵蓋健康長跑、AI 技術成長、英文能力、興趣培養、心靈平衡與人際關係，支援同步記錄至 Google 表單與試算表。">
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="alternate icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -101,7 +104,7 @@
                         <div class="dim-stat-icon">🏃</div>
                         <div class="dim-stat-info">
                             <span class="dim-stat-label">健康與體能</span>
-                            <span class="dim-stat-count" id="stat-health">0/4 達標</span>
+                            <span class="dim-stat-count" id="stat-health">0/5 達標</span>
                         </div>
                         <div class="dim-bar"><div class="dim-bar-fill" id="bar-health" style="width: 0%"></div></div>
                     </div>
@@ -162,7 +165,7 @@
                                     <p class="pillar-desc">長跑體能打底 × 優質蛋白質與睡眠修復</p>
                                 </div>
                             </div>
-                            <span class="pillar-badge" id="badge-health">0/4</span>
+                            <span class="pillar-badge" id="badge-health">0/5</span>
                         </div>
 
                         <div class="checklist-items">
@@ -170,6 +173,12 @@
                                 <input type="checkbox" id="chk-run" class="custom-checkbox" data-cat="health" data-label="跑步訓練／休息日恢復（依每週計畫）">
                                 <span class="checkmark"></span>
                                 <span class="item-text"><strong>跑步訓練／休息日恢復</strong><span class="item-sub">（依每週訓練計畫彈性執行）</span></span>
+                            </label>
+
+                            <label class="check-item-row" for="chk-pushups">
+                                <input type="checkbox" id="chk-pushups" class="custom-checkbox" data-cat="health" data-label="每日 30 下伏立挺身">
+                                <span class="checkmark"></span>
+                                <span class="item-text"><strong>💪 每日 30 下伏立挺身</strong><span class="item-sub">（核心肌力與體能鍛鍊）</span></span>
                             </label>
 
                             <!-- 飲食子群組 -->

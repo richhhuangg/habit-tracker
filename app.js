@@ -448,15 +448,16 @@ initAutoSave();
 // ==========================================
 function updateScorecardStats() {
     // 1. 健康與體能 (Health)
-    // 跑步 (chk-run)、睡眠 (chk-sleep)、步數 (chk-steps)、飲食（四項子項中任一項即達標）
+    // 跑步 (chk-run)、伏立挺身 (chk-pushups)、睡眠 (chk-sleep)、步數 (chk-steps)、飲食（四項子項中任一項即達標）
     const isRun = document.getElementById('chk-run').checked;
+    const isPushups = document.getElementById('chk-pushups')?.checked || false;
     const isSleep = document.getElementById('chk-sleep').checked;
     const isSteps = document.getElementById('chk-steps').checked;
     const dietSubs = document.querySelectorAll('.diet-sub:checked');
     const isDiet = dietSubs.length > 0;
 
-    let healthCount = (isRun ? 1 : 0) + (isSleep ? 1 : 0) + (isSteps ? 1 : 0) + (isDiet ? 1 : 0);
-    const healthTotal = 4;
+    let healthCount = (isRun ? 1 : 0) + (isPushups ? 1 : 0) + (isSleep ? 1 : 0) + (isSteps ? 1 : 0) + (isDiet ? 1 : 0);
+    const healthTotal = 5;
     updatePillarBadge('health', healthCount, healthTotal);
 
     // 2. AI 與專業 (Tech)
@@ -489,9 +490,9 @@ function updateScorecardStats() {
     document.getElementById('stat-score').textContent = scoreText;
     document.getElementById('bar-score').style.width = `${scoreVal * 10}%`;
 
-    // 總達成率計算 (總項共 16 項打卡指標)
+    // 總達成率計算 (總項共 17 項打卡指標)
     const totalAchieved = healthCount + techCount + langCount + hobbyCount + mindCount;
-    const totalPossible = healthTotal + techTotal + langTotal + hobbyTotal + mindTotal; // 16
+    const totalPossible = healthTotal + techTotal + langTotal + hobbyTotal + mindTotal; // 17
     const percent = Math.round((totalAchieved / totalPossible) * 100);
 
     const percentEl = document.getElementById('total-progress-percent');
@@ -1144,12 +1145,13 @@ function calculateDayStats(dateStr) {
     }
 
     const checks = data.checks || {};
-    // 健康：跑步、睡眠、步數、飲食(四項子項任一項算達標)
+    // 健康：跑步、伏立挺身、睡眠、步數、飲食(四項子項任一項算達標)
     const isRun = !!checks['chk-run'];
+    const isPushups = !!checks['chk-pushups'];
     const isSleep = !!checks['chk-sleep'];
     const isSteps = !!checks['chk-steps'];
     const isDiet = !!checks['chk-diet-veg'] || !!checks['chk-diet-protein'] || !!checks['chk-diet-nosugar'] || !!checks['chk-diet-lessfried'] || !!checks['chk-diet-superfoods'];
-    const healthCount = (isRun ? 1 : 0) + (isSleep ? 1 : 0) + (isSteps ? 1 : 0) + (isDiet ? 1 : 0);
+    const healthCount = (isRun ? 1 : 0) + (isPushups ? 1 : 0) + (isSleep ? 1 : 0) + (isSteps ? 1 : 0) + (isDiet ? 1 : 0);
 
     // AI & 科技 (4項)
     const techCount = (checks['chk-tech-learn'] ? 1 : 0) + (checks['chk-tech-unit'] ? 1 : 0) + (checks['chk-tech-hands'] ? 1 : 0) + (checks['chk-tech-record'] ? 1 : 0);
@@ -1164,7 +1166,7 @@ function calculateDayStats(dateStr) {
     const mindCount = (checks['chk-mind-pray'] ? 1 : 0) + (checks['chk-mind-journal'] ? 1 : 0) + (checks['chk-mind-stress'] ? 1 : 0) + (checks['chk-mind-connect'] ? 1 : 0);
 
     const totalChecked = healthCount + techCount + langCount + hobbyCount + mindCount;
-    const totalPossible = 16;
+    const totalPossible = 17;
     const percent = Math.round((totalChecked / totalPossible) * 100);
 
     const aiTime = parseInt(data.ai?.time, 10) || 0;
@@ -1183,7 +1185,7 @@ function calculateDayStats(dateStr) {
         aiTime,
         hasData: hasAnyContent,
         dimStats: {
-            health: healthCount / 4,
+            health: healthCount / 5,
             tech: techCount / 4,
             lang: langCount / 2,
             hobby: hobbyCount / 2,
@@ -1448,7 +1450,7 @@ function renderDimensionBreakdown() {
     if (validDays === 0) validDays = 1;
 
     const dimensions = [
-        { key: 'health', icon: '🏃', label: '一、健康與體能 (長跑/飲食/睡眠/步數)', pct: Math.round((sums.health / validDays) * 100) },
+        { key: 'health', icon: '🏃', label: '一、健康與體能 (長跑/伏立挺身/飲食/睡眠/步數)', pct: Math.round((sums.health / validDays) * 100) },
         { key: 'tech', icon: '💻', label: '二、專業技術與 AI 學習 (實作/單元/紀錄)', pct: Math.round((sums.tech / validDays) * 100) },
         { key: 'lang', icon: '🇺🇸', label: '三、語言與知識 (英文/閱讀)', pct: Math.round((sums.lang / validDays) * 100) },
         { key: 'hobby', icon: '🎹', label: '四、興趣與生活樂趣 (鋼琴/休閒留白)', pct: Math.round((sums.hobby / validDays) * 100) },
@@ -1516,7 +1518,7 @@ function renderHistoryTable(keyword = '') {
 
         tr.innerHTML = `
             <td><span class="table-date-badge">${d}</span><br><small style="color:var(--text-dim);">${formatDateToShortMD(d)}</small></td>
-            <td><span class="table-rate-pill">${stats.percent}% (${stats.checkedCount}/16)</span></td>
+            <td><span class="table-rate-pill">${stats.percent}% (${stats.checkedCount}/17)</span></td>
             <td><span class="table-score-pill">${stats.score > 0 ? stats.score + ' ★' : '--'}</span></td>
             <td class="table-summary-cell">${top3Html}</td>
             <td class="table-summary-cell">${aiHtml}</td>
