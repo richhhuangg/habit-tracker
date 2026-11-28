@@ -467,9 +467,9 @@ function updateScorecardStats() {
     updatePillarBadge('tech', techCount, techTotal);
 
     // 3. 語言與知識 (Lang)
-    const langItems = ['chk-lang-en', 'chk-lang-read'];
+    const langItems = ['chk-lang-en', 'chk-lang-vocab', 'chk-lang-read'];
     let langCount = langItems.filter(id => document.getElementById(id).checked).length;
-    const langTotal = 2;
+    const langTotal = 3;
     updatePillarBadge('lang', langCount, langTotal);
 
     // 4. 興趣與樂趣 (Hobby)
@@ -490,9 +490,9 @@ function updateScorecardStats() {
     document.getElementById('stat-score').textContent = scoreText;
     document.getElementById('bar-score').style.width = `${scoreVal * 10}%`;
 
-    // 總達成率計算 (總項共 17 項打卡指標)
+    // 總達成率計算 (總項共 18 項打卡指標)
     const totalAchieved = healthCount + techCount + langCount + hobbyCount + mindCount;
-    const totalPossible = healthTotal + techTotal + langTotal + hobbyTotal + mindTotal; // 17
+    const totalPossible = healthTotal + techTotal + langTotal + hobbyTotal + mindTotal; // 18
     const percent = Math.round((totalAchieved / totalPossible) * 100);
 
     const percentEl = document.getElementById('total-progress-percent');
@@ -1156,8 +1156,8 @@ function calculateDayStats(dateStr) {
     // AI & 科技 (4項)
     const techCount = (checks['chk-tech-learn'] ? 1 : 0) + (checks['chk-tech-unit'] ? 1 : 0) + (checks['chk-tech-hands'] ? 1 : 0) + (checks['chk-tech-record'] ? 1 : 0);
 
-    // 語言 (2項)
-    const langCount = (checks['chk-lang-en'] ? 1 : 0) + (checks['chk-lang-read'] ? 1 : 0);
+    // 語言 (3項)
+    const langCount = (checks['chk-lang-en'] ? 1 : 0) + (checks['chk-lang-vocab'] ? 1 : 0) + (checks['chk-lang-read'] ? 1 : 0);
 
     // 興趣 (2項)
     const hobbyCount = (checks['chk-hobby-piano'] ? 1 : 0) + (checks['chk-hobby-rest'] ? 1 : 0);
@@ -1166,7 +1166,7 @@ function calculateDayStats(dateStr) {
     const mindCount = (checks['chk-mind-pray'] ? 1 : 0) + (checks['chk-mind-journal'] ? 1 : 0) + (checks['chk-mind-stress'] ? 1 : 0) + (checks['chk-mind-connect'] ? 1 : 0);
 
     const totalChecked = healthCount + techCount + langCount + hobbyCount + mindCount;
-    const totalPossible = 17;
+    const totalPossible = 18;
     const percent = Math.round((totalChecked / totalPossible) * 100);
 
     const aiTime = parseInt(data.ai?.time, 10) || 0;
@@ -1187,7 +1187,7 @@ function calculateDayStats(dateStr) {
         dimStats: {
             health: healthCount / 5,
             tech: techCount / 4,
-            lang: langCount / 2,
+            lang: langCount / 3,
             hobby: hobbyCount / 2,
             mind: mindCount / 4
         }
@@ -1452,7 +1452,7 @@ function renderDimensionBreakdown() {
     const dimensions = [
         { key: 'health', icon: '🏃', label: '一、健康與體能 (長跑/伏立挺身/飲食/睡眠/步數)', pct: Math.round((sums.health / validDays) * 100) },
         { key: 'tech', icon: '💻', label: '二、專業技術與 AI 學習 (實作/單元/紀錄)', pct: Math.round((sums.tech / validDays) * 100) },
-        { key: 'lang', icon: '🇺🇸', label: '三、語言與知識 (英文/閱讀)', pct: Math.round((sums.lang / validDays) * 100) },
+        { key: 'lang', icon: '🇺🇸', label: '三、語言與知識 (英文/單字/閱讀)', pct: Math.round((sums.lang / validDays) * 100) },
         { key: 'hobby', icon: '🎹', label: '四、興趣與生活樂趣 (鋼琴/休閒留白)', pct: Math.round((sums.hobby / validDays) * 100) },
         { key: 'mind', icon: '🧘', label: '五、心靈與情緒 (靜心/感恩日記/人際)', pct: Math.round((sums.mind / validDays) * 100) }
     ];
@@ -1518,7 +1518,7 @@ function renderHistoryTable(keyword = '') {
 
         tr.innerHTML = `
             <td><span class="table-date-badge">${d}</span><br><small style="color:var(--text-dim);">${formatDateToShortMD(d)}</small></td>
-            <td><span class="table-rate-pill">${stats.percent}% (${stats.checkedCount}/17)</span></td>
+            <td><span class="table-rate-pill">${stats.percent}% (${stats.checkedCount}/18)</span></td>
             <td><span class="table-score-pill">${stats.score > 0 ? stats.score + ' ★' : '--'}</span></td>
             <td class="table-summary-cell">${top3Html}</td>
             <td class="table-summary-cell">${aiHtml}</td>
