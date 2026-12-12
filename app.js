@@ -355,6 +355,12 @@ function loadDailyData(dateStr) {
         chk.checked = !!data.checks[chk.id];
     });
 
+    // 伏立挺身下數
+    const pushupsInput = document.getElementById('pushups-count');
+    if (pushupsInput) {
+        pushupsInput.value = data.pushupsCount ?? '';
+    }
+
     // Top 3
     document.getElementById('top3-1').value = data.top3?.[0] || '';
     document.getElementById('top3-2').value = data.top3?.[1] || '';
@@ -389,8 +395,11 @@ function saveCurrentDailyData() {
         }
     });
 
+    const pushupsCount = document.getElementById('pushups-count')?.value.trim() || '';
+
     const data = {
         checks,
+        pushupsCount,
         top3: [
             document.getElementById('top3-1').value.trim(),
             document.getElementById('top3-2').value.trim(),
@@ -440,6 +449,20 @@ function initAutoSave() {
             updateFormatPreview();
         });
     });
+
+    const pushupsInput = document.getElementById('pushups-count');
+    if (pushupsInput) {
+        pushupsInput.addEventListener('input', () => {
+            const val = parseInt(pushupsInput.value, 10);
+            const pushupsChk = document.getElementById('chk-pushups');
+            if (!isNaN(val) && val > 0 && pushupsChk && !pushupsChk.checked) {
+                pushupsChk.checked = true;
+            }
+            saveCurrentDailyData();
+            updateScorecardStats();
+            updateFormatPreview();
+        });
+    }
 }
 initAutoSave();
 
@@ -448,16 +471,17 @@ initAutoSave();
 // ==========================================
 function updateScorecardStats() {
     // 1. 健康與體能 (Health)
-    // 跑步 (chk-run)、伏立挺身 (chk-pushups)、睡眠 (chk-sleep)、步數 (chk-steps)、飲食（四項子項中任一項即達標）
+    // 跑步 (chk-run)、伏立挺身 (chk-pushups)、核心肌力 (chk-core)、睡眠 (chk-sleep)、步數 (chk-steps)、飲食（子項任一項即達標）
     const isRun = document.getElementById('chk-run').checked;
     const isPushups = document.getElementById('chk-pushups')?.checked || false;
+    const isCore = document.getElementById('chk-core')?.checked || false;
     const isSleep = document.getElementById('chk-sleep').checked;
     const isSteps = document.getElementById('chk-steps').checked;
     const dietSubs = document.querySelectorAll('.diet-sub:checked');
     const isDiet = dietSubs.length > 0;
 
-    let healthCount = (isRun ? 1 : 0) + (isPushups ? 1 : 0) + (isSleep ? 1 : 0) + (isSteps ? 1 : 0) + (isDiet ? 1 : 0);
-    const healthTotal = 5;
+    let healthCount = (isRun ? 1 : 0) + (isPushups ? 1 : 0) + (isCore ? 1 : 0) + (isSleep ? 1 : 0) + (isSteps ? 1 : 0) + (isDiet ? 1 : 0);
+    const healthTotal = 6;
     updatePillarBadge('health', healthCount, healthTotal);
 
     // 2. AI 與專業 (Tech)
@@ -490,9 +514,9 @@ function updateScorecardStats() {
     document.getElementById('stat-score').textContent = scoreText;
     document.getElementById('bar-score').style.width = `${scoreVal * 10}%`;
 
-    // 總達成率計算 (總項共 18 項打卡指標)
+    // 總達成率計算 (總項共 19 項打卡指標)
     const totalAchieved = healthCount + techCount + langCount + hobbyCount + mindCount;
-    const totalPossible = healthTotal + techTotal + langTotal + hobbyTotal + mindTotal; // 18
+    const totalPossible = healthTotal + techTotal + langTotal + hobbyTotal + mindTotal; // 19
     const percent = Math.round((totalAchieved / totalPossible) * 100);
 
     const percentEl = document.getElementById('total-progress-percent');
@@ -527,6 +551,18 @@ function updatePillarBadge(cat, count, total) {
 // ==========================================
 // 6. 核心格式產出 (Google Form 與剪貼簿格式)
 // ==========================================
+function getHabitItemLabel(chk, dayData) {
+    if (!chk) return '';
+    if (chk.id === 'chk-pushups') {
+        const rawCount = dayData !== undefined
+            ? (dayData?.pushupsCount ?? '')
+            : (document.getElementById('pushups-count')?.value ?? '');
+        const count = String(rawCount).trim();
+        return count ? `每日伏立挺身 ${count} 下` : '每日伏立挺身';
+    }
+    return chk.dataset.label || '';
+}
+
 function getCompletedItemsText() {
     // 依據使用者指定的格式：「10/25日 完成項目: 項目1, 項目2...」
     const shortDate = formatDateToShortMD(activeDate);
@@ -534,7 +570,7 @@ function getCompletedItemsText() {
     
     const items = [];
     checkedBoxes.forEach(chk => {
-        const label = chk.dataset.label;
+        const label = getHabitItemLabel(chk);
         if (label) {
             items.push(label);
         }
@@ -549,16 +585,25 @@ function getCompletedItemsText() {
 function getFullSummaryText() {
     const shortDate = formatDateToShortMD(activeDate);
     const data = dailyStore[activeDate] || {};
-    const checkedBoxes = document.querySelectorAll('.checklist-column input[type="checkbox"]:checked');
+    const allBoxes = document.querySelectorAll('.checklist-column input[type="checkbox"]');
+    const hasStoredChecks = !!dailyStore[activeDate]?.checks;
+    const completedLabels = [];
+    allBoxes.forEach(chk => {
+        const isChecked = hasStoredChecks ? !!data.checks[chk.id] : chk.checked;
+        if (isChecked) {
+            const label = getHabitItemLabel(chk, hasStoredChecks ? data : undefined);
+            if (label) completedLabels.push(label);
+        }
+    });
     
     let text = `【${shortDate} 個人平衡計分卡｜每日成果紀錄】\n`;
     text += `📅 日期：${activeDate}\n`;
     text += `⭐ 自我評分：${data.score || 0} / 10 分\n\n`;
 
-    text += `✅ 完成項目 (${checkedBoxes.length}項)：\n`;
-    if (checkedBoxes.length > 0) {
-        checkedBoxes.forEach(chk => {
-            text += `  • ${chk.dataset.label}\n`;
+    text += `✅ 完成項目 (${completedLabels.length}項)：\n`;
+    if (completedLabels.length > 0) {
+        completedLabels.forEach(label => {
+            text += `  • ${label}\n`;
         });
     } else {
         text += `  （無勾選項目）\n`;
@@ -1145,13 +1190,14 @@ function calculateDayStats(dateStr) {
     }
 
     const checks = data.checks || {};
-    // 健康：跑步、伏立挺身、睡眠、步數、飲食(四項子項任一項算達標)
+    // 健康：跑步、伏立挺身、核心肌力、睡眠、步數、飲食(子項任一項算達標)
     const isRun = !!checks['chk-run'];
     const isPushups = !!checks['chk-pushups'];
+    const isCore = !!checks['chk-core'];
     const isSleep = !!checks['chk-sleep'];
     const isSteps = !!checks['chk-steps'];
     const isDiet = !!checks['chk-diet-veg'] || !!checks['chk-diet-protein'] || !!checks['chk-diet-nosugar'] || !!checks['chk-diet-lessfried'] || !!checks['chk-diet-superfoods'];
-    const healthCount = (isRun ? 1 : 0) + (isPushups ? 1 : 0) + (isSleep ? 1 : 0) + (isSteps ? 1 : 0) + (isDiet ? 1 : 0);
+    const healthCount = (isRun ? 1 : 0) + (isPushups ? 1 : 0) + (isCore ? 1 : 0) + (isSleep ? 1 : 0) + (isSteps ? 1 : 0) + (isDiet ? 1 : 0);
 
     // AI & 科技 (4項)
     const techCount = (checks['chk-tech-learn'] ? 1 : 0) + (checks['chk-tech-unit'] ? 1 : 0) + (checks['chk-tech-hands'] ? 1 : 0) + (checks['chk-tech-record'] ? 1 : 0);
@@ -1166,7 +1212,7 @@ function calculateDayStats(dateStr) {
     const mindCount = (checks['chk-mind-pray'] ? 1 : 0) + (checks['chk-mind-journal'] ? 1 : 0) + (checks['chk-mind-stress'] ? 1 : 0) + (checks['chk-mind-connect'] ? 1 : 0);
 
     const totalChecked = healthCount + techCount + langCount + hobbyCount + mindCount;
-    const totalPossible = 18;
+    const totalPossible = 19;
     const percent = Math.round((totalChecked / totalPossible) * 100);
 
     const aiTime = parseInt(data.ai?.time, 10) || 0;
@@ -1185,7 +1231,7 @@ function calculateDayStats(dateStr) {
         aiTime,
         hasData: hasAnyContent,
         dimStats: {
-            health: healthCount / 5,
+            health: healthCount / 6,
             tech: techCount / 4,
             lang: langCount / 3,
             hobby: hobbyCount / 2,
@@ -1450,7 +1496,7 @@ function renderDimensionBreakdown() {
     if (validDays === 0) validDays = 1;
 
     const dimensions = [
-        { key: 'health', icon: '🏃', label: '一、健康與體能 (長跑/伏立挺身/飲食/睡眠/步數)', pct: Math.round((sums.health / validDays) * 100) },
+        { key: 'health', icon: '🏃', label: '一、健康與體能 (長跑/伏立挺身/核心肌力/飲食/睡眠/步數)', pct: Math.round((sums.health / validDays) * 100) },
         { key: 'tech', icon: '💻', label: '二、專業技術與 AI 學習 (實作/單元/紀錄)', pct: Math.round((sums.tech / validDays) * 100) },
         { key: 'lang', icon: '🇺🇸', label: '三、語言與知識 (英文/單字/閱讀)', pct: Math.round((sums.lang / validDays) * 100) },
         { key: 'hobby', icon: '🎹', label: '四、興趣與生活樂趣 (鋼琴/休閒留白)', pct: Math.round((sums.hobby / validDays) * 100) },
@@ -1518,7 +1564,7 @@ function renderHistoryTable(keyword = '') {
 
         tr.innerHTML = `
             <td><span class="table-date-badge">${d}</span><br><small style="color:var(--text-dim);">${formatDateToShortMD(d)}</small></td>
-            <td><span class="table-rate-pill">${stats.percent}% (${stats.checkedCount}/18)</span></td>
+            <td><span class="table-rate-pill">${stats.percent}% (${stats.checkedCount}/19)</span></td>
             <td><span class="table-score-pill">${stats.score > 0 ? stats.score + ' ★' : '--'}</span></td>
             <td class="table-summary-cell">${top3Html}</td>
             <td class="table-summary-cell">${aiHtml}</td>
@@ -1609,7 +1655,7 @@ function exportToCsv() {
         const allCheckEls = document.querySelectorAll('.checklist-column input[type="checkbox"]');
         allCheckEls.forEach(chk => {
             if (checks[chk.id] && chk.dataset.label) {
-                checkedLabels.push(chk.dataset.label);
+                checkedLabels.push(getHabitItemLabel(chk, data));
             }
         });
 
