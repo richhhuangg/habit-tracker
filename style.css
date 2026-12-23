@@ -325,6 +325,7 @@ body.theme-light .date-input::-webkit-calendar-picker-indicator {
 }
 .view-switch-tabs {
     display: flex;
+    flex-wrap: wrap;
     background: var(--bg-surface);
     padding: 0.35rem;
     border-radius: var(--radius-pill);
@@ -353,6 +354,27 @@ body.theme-light .date-input::-webkit-calendar-picker-indicator {
 .tab-btn:hover:not(.active) {
     color: var(--text-main);
     background: rgba(255, 255, 255, 0.05);
+}
+.tab-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 0.4rem;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    transition: all var(--transition-fast);
+}
+.tab-btn.active .tab-count-badge {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.35);
 }
 
 .quick-status-chip {
@@ -2080,6 +2102,286 @@ body.theme-light .kpi-value {
     display: flex;
     gap: 0.35rem;
     white-space: nowrap;
+}
+
+/* ==========================================================================
+   今年度閱讀書單視圖 (Annual Reading List View)
+   ========================================================================== */
+.books-container {
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+}
+
+.books-hero-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border-glass);
+}
+
+.books-hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.books-year-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-md);
+    padding: 0.35rem 0.75rem;
+}
+
+.books-year-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.books-year-select {
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-weight: 700;
+    outline: none;
+    cursor: pointer;
+}
+
+.books-year-select option {
+    background: var(--bg-surface);
+    color: var(--text-main);
+}
+
+.books-kpi-latest-val {
+    font-size: 1.25rem;
+    font-family: var(--font-sans);
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.books-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.manual-book-form {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex: 1 1 380px;
+}
+
+.books-add-btn {
+    white-space: nowrap;
+    padding: 0.6rem 1.15rem;
+}
+
+.books-search-box {
+    flex: 0 1 280px;
+    min-width: 200px;
+}
+
+@media (max-width: 640px) {
+    .books-container {
+        padding: 1.35rem;
+    }
+    .manual-book-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .books-search-box {
+        flex: 1 1 100%;
+    }
+}
+
+.books-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 1.1rem;
+}
+
+.book-card {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-lg);
+    padding: 1.2rem 1.3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+    position: relative;
+}
+
+.book-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.35);
+    box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
+}
+
+.book-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.book-title-group {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    min-width: 0;
+}
+
+.book-index-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.2rem 0.5rem;
+    border-radius: var(--radius-sm);
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: #34d399;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+}
+
+.book-card-title {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+.book-remove-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-dim);
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    transition: all var(--transition-fast);
+}
+
+.book-remove-btn:hover {
+    color: var(--accent-rose);
+    background: rgba(244, 63, 94, 0.12);
+    border-color: rgba(244, 63, 94, 0.3);
+}
+
+.book-stats-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.book-days-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.18rem 0.55rem;
+    border-radius: var(--radius-pill);
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    color: #38bdf8;
+    font-weight: 700;
+    font-family: var(--font-mono);
+}
+
+.book-date-range {
+    font-size: 0.76rem;
+    color: var(--text-dim);
+}
+
+.book-dates-chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding-top: 0.55rem;
+    border-top: 1px dashed var(--border-glass);
+}
+
+.book-date-chip {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-glass);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 0.15rem 0.45rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.book-date-chip:hover {
+    color: var(--text-main);
+    border-color: var(--accent-cyan);
+    background: rgba(6, 182, 212, 0.12);
+}
+
+.book-date-more {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    padding: 0.1rem 0.3rem;
+}
+
+.books-empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 3rem 1.5rem;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px dashed var(--border-glass);
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.books-empty-icon {
+    font-size: 2.6rem;
+    line-height: 1;
+    margin-bottom: 0.25rem;
+}
+
+.books-empty-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.books-empty-desc {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    max-width: 480px;
 }
 
 /* ==========================================================================

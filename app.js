@@ -9,12 +9,15 @@
 const STORAGE_KEYS = {
     DAILY: 'balanced_scorecard_daily',
     WEEKLY: 'balanced_scorecard_weekly',
+    BOOKS: 'balanced_scorecard_books',
     SETTINGS: 'balanced_scorecard_settings',
     THEME: 'balanced_scorecard_theme'
 };
 
 let dailyStore = JSON.parse(localStorage.getItem(STORAGE_KEYS.DAILY)) || {};
 let weeklyStore = JSON.parse(localStorage.getItem(STORAGE_KEYS.WEEKLY)) || {};
+let booksStore = JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKS)) || {};
+let selectedBooksYear = String(new Date().getFullYear());
 let settings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS)) || {
     mode: 'gform',
     formUrl: '',
@@ -101,6 +104,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initSyncAndForm();
     initWeeklyReview();
     initAnalyticsView();
+    initBooksView();
 
     // 載入當前日期的資料
     loadDailyData(activeDate);
@@ -142,6 +146,7 @@ function initDateControls() {
 
     dateInput.addEventListener('change', (e) => {
         if (e.target.value) {
+            commitCurrentReadingBook({ silent: true });
             saveCurrentDailyData(); // 切換前儲存
             activeDate = e.target.value;
             updateDateBadge(activeDate);
@@ -151,6 +156,7 @@ function initDateControls() {
     });
 
     prevBtn.addEventListener('click', () => {
+        commitCurrentReadingBook({ silent: true });
         saveCurrentDailyData();
         const d = new Date(activeDate);
         d.setDate(d.getDate() - 1);
@@ -162,6 +168,7 @@ function initDateControls() {
     });
 
     nextBtn.addEventListener('click', () => {
+        commitCurrentReadingBook({ silent: true });
         saveCurrentDailyData();
         const d = new Date(activeDate);
         d.setDate(d.getDate() + 1);
@@ -173,6 +180,7 @@ function initDateControls() {
     });
 
     todayBtn.addEventListener('click', () => {
+        commitCurrentReadingBook({ silent: true });
         saveCurrentDailyData();
         activeDate = getLocalDateString(new Date());
         dateInput.value = activeDate;
@@ -220,15 +228,18 @@ function setRating(val) {
     });
 }
 
-// 視圖切換 (每日 vs 每週 vs 歷史報表)
+// 視圖切換 (每日 vs 每週 vs 歷史報表 vs 今年度閱讀書單)
 function initViewSwitching() {
     const tabs = document.querySelectorAll('.tab-btn');
     const dailyView = document.getElementById('daily-view');
     const weeklyView = document.getElementById('weekly-view');
     const analyticsView = document.getElementById('analytics-view');
+    const booksView = document.getElementById('books-view');
 
     tabs.forEach(tab => {
         tab.addEventListener('click', () => {
+            commitCurrentReadingBook({ silent: true });
+
             tabs.forEach(t => t.classList.remove('active'));
             tab.classList.add('active');
             const view = tab.dataset.view;
@@ -236,6 +247,7 @@ function initViewSwitching() {
             dailyView.classList.remove('active');
             weeklyView.classList.remove('active');
             if (analyticsView) analyticsView.classList.remove('active');
+            if (booksView) booksView.classList.remove('active');
 
             if (view === 'daily') {
                 dailyView.classList.add('active');
@@ -246,6 +258,11 @@ function initViewSwitching() {
                 if (analyticsView) {
                     analyticsView.classList.add('active');
                     renderAnalyticsDashboard();
+                }
+            } else if (view === 'books') {
+                if (booksView) {
+                    booksView.classList.add('active');
+                    renderBooksView();
                 }
             }
         });
@@ -366,6 +383,7 @@ function loadDailyData(dateStr) {
     if (readingBookInput) {
         readingBookInput.value = data.readingBook ?? '';
     }
+    updateReadingBooksDatalist();
 
     // Top 3
     document.getElementById('top3-1').value = data.top3?.[0] || '';
@@ -474,6 +492,8 @@ function initAutoSave() {
 
     const readingBookInput = document.getElementById('reading-book');
     if (readingBookInput) {
+        let handledByEnter = false;
+
         readingBookInput.addEventListener('input', () => {
             const val = readingBookInput.value.trim();
             const readChk = document.getElementById('chk-lang-read');
@@ -483,6 +503,21 @@ function initAutoSave() {
             saveCurrentDailyData();
             updateScorecardStats();
             updateFormatPreview();
+        });
+
+        readingBookInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handledByEnter = true;
+                commitCurrentReadingBook({ silent: false });
+                readingBookInput.blur();
+                setTimeout(() => { handledByEnter = false; }, 0);
+            }
+        });
+
+        readingBookInput.addEventListener('change', () => {
+            if (handledByEnter) return;
+            commitCurrentReadingBook({ silent: false });
         });
     }
 }
@@ -693,6 +728,7 @@ function updateFormatPreview() {
 function initSyncAndForm() {
     // 儲存到本機
     document.getElementById('save-local-btn').addEventListener('click', () => {
+        commitCurrentReadingBook({ silent: true });
         saveCurrentDailyData();
         showToast('✅ 成功儲存今日紀錄至瀏覽器本機！');
     });
@@ -718,6 +754,7 @@ function initSyncAndForm() {
 
 // 核心：將資料發送至 Google Form / GAS
 async function syncToGoogleForm() {
+    commitCurrentReadingBook({ silent: true });
     saveCurrentDailyData();
 
     if (settings.mode === 'gas') {
@@ -1732,11 +1769,13 @@ function exportToCsv() {
 
 // 7. 備份完整 JSON
 function exportToJson() {
+    commitCurrentReadingBook({ silent: true });
     const backupData = {
-        version: '1.0',
+        version: '1.1',
         exportedAt: new Date().toISOString(),
         daily: dailyStore,
         weekly: weeklyStore,
+        books: booksStore,
         settings: settings
     };
 
@@ -1771,13 +1810,25 @@ function importFromJson(e) {
                 weeklyStore = { ...weeklyStore, ...data.weekly };
                 localStorage.setItem(STORAGE_KEYS.WEEKLY, JSON.stringify(weeklyStore));
             }
+            if (data.books) {
+                Object.keys(data.books).forEach(yr => {
+                    const incoming = Array.isArray(data.books[yr]) ? data.books[yr] : [];
+                    incoming.forEach(item => {
+                        if (item?.title) {
+                            registerBookForYear(yr, item.title, item.firstDate || `${yr}-01-01`, { silent: true });
+                        }
+                    });
+                });
+            }
             if (data.settings) {
                 settings = { ...settings, ...data.settings };
                 localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
             }
 
+            syncDailyBooksToStore();
             loadDailyData(activeDate);
             renderAnalyticsDashboard();
+            renderBooksView();
             showToast('🎉 成功匯入備份數據！');
         } catch (err) {
             console.error('Import error:', err);
@@ -1786,4 +1837,448 @@ function importFromJson(e) {
     };
     reader.readAsText(file);
     e.target.value = ''; // 重置 input
+}
+
+// ==========================================
+// 12. 今年度閱讀書單模組 (Annual Reading List Module)
+// ==========================================
+function cleanBookTitle(raw) {
+    if (!raw) return '';
+    return String(raw)
+        .trim()
+        .replace(/^[《〈「『"]+\s*|\s*[》〉」』"]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function normalizeBookKey(raw) {
+    return cleanBookTitle(raw).toLowerCase();
+}
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function saveBooksStore() {
+    localStorage.setItem(STORAGE_KEYS.BOOKS, JSON.stringify(booksStore));
+}
+
+// 將新書加入指定年度書單（若已存在相同書名則不重複列入）
+function registerBookForYear(year, rawTitle, dateStr, options = { silent: false }) {
+    const title = cleanBookTitle(rawTitle);
+    if (!title) return { status: 'empty' };
+
+    const yr = String(year || new Date().getFullYear());
+    const key = normalizeBookKey(title);
+    if (!Array.isArray(booksStore[yr])) {
+        booksStore[yr] = [];
+    }
+
+    const existing = booksStore[yr].find(item => normalizeBookKey(item.title) === key);
+    if (existing) {
+        if (dateStr && (!existing.firstDate || dateStr < existing.firstDate)) {
+            existing.firstDate = dateStr;
+            saveBooksStore();
+        }
+        updateBooksTabBadge();
+        updateReadingBooksDatalist();
+        if (!options.silent) {
+            showToast(`📖《${existing.title}》已在 ${yr} 年度閱讀書單中，不重複列入`);
+        }
+        return { status: 'duplicate', book: existing };
+    }
+
+    const newBook = {
+        title,
+        firstDate: dateStr || getLocalDateString(new Date()),
+        addedAt: new Date().toISOString()
+    };
+    booksStore[yr].push(newBook);
+    saveBooksStore();
+    updateBooksTabBadge();
+    updateReadingBooksDatalist();
+
+    if (!options.silent) {
+        showToast(`📚 新書《${title}》已列入 ${yr} 年度閱讀書單！`);
+    }
+    return { status: 'added', book: newBook };
+}
+
+// 確認並收錄目前「閱讀 20 分鐘」輸入框中的書名
+function commitCurrentReadingBook(options = { silent: false }) {
+    const readingBookInput = document.getElementById('reading-book');
+    if (!readingBookInput) return;
+    const raw = readingBookInput.value.trim();
+    if (!raw) return;
+
+    saveCurrentDailyData();
+    const recordYear = (activeDate && activeDate.length >= 4)
+        ? activeDate.slice(0, 4)
+        : String(new Date().getFullYear());
+    registerBookForYear(recordYear, raw, activeDate, options);
+}
+
+// 從既有每日紀錄同步尚未登錄的書籍（確保歷史填過的書也會自動收錄且不重複）
+function syncDailyBooksToStore() {
+    const sortedDates = Object.keys(dailyStore).sort();
+    sortedDates.forEach(d => {
+        const rawBook = dailyStore[d]?.readingBook;
+        if (rawBook && cleanBookTitle(rawBook)) {
+            const yr = d.slice(0, 4);
+            registerBookForYear(yr, rawBook, d, { silent: true });
+        }
+    });
+    updateBooksTabBadge();
+    updateReadingBooksDatalist();
+}
+
+// 取得指定年度的完整去重書單與閱讀天數統計
+function getBooksForYear(year) {
+    const yr = String(year || new Date().getFullYear());
+    const storedList = Array.isArray(booksStore[yr]) ? booksStore[yr] : [];
+
+    // 統計該年度每日打卡紀錄中每本書出現的日期
+    const daysByKey = new Map();
+    Object.keys(dailyStore).sort().forEach(d => {
+        if (!d.startsWith(`${yr}-`)) return;
+        const rawBook = dailyStore[d]?.readingBook;
+        const key = normalizeBookKey(rawBook);
+        if (!key) return;
+        if (!daysByKey.has(key)) {
+            daysByKey.set(key, []);
+        }
+        daysByKey.get(key).push(d);
+    });
+
+    const seen = new Set();
+    const result = [];
+
+    storedList.forEach(item => {
+        const title = cleanBookTitle(item?.title);
+        const key = normalizeBookKey(title);
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+
+        const readDays = daysByKey.get(key) || [];
+        const firstDate = readDays[0] || item.firstDate || '';
+        const lastDate = readDays[readDays.length - 1] || item.firstDate || '';
+
+        result.push({
+            title,
+            key,
+            firstDate,
+            lastDate,
+            readDays
+        });
+    });
+
+    // 若 dailyStore 有尚未同步進 storedList 的書，也一併補齊且去重
+    daysByKey.forEach((readDays, key) => {
+        if (seen.has(key)) return;
+        seen.add(key);
+        const sampleDate = readDays[0];
+        const title = cleanBookTitle(dailyStore[sampleDate]?.readingBook);
+        if (!title) return;
+        result.push({
+            title,
+            key,
+            firstDate: readDays[0],
+            lastDate: readDays[readDays.length - 1],
+            readDays
+        });
+    });
+
+    return result;
+}
+
+function getAvailableBookYears() {
+    const currentYear = String(new Date().getFullYear());
+    const yearSet = new Set([currentYear]);
+
+    if (activeDate && activeDate.length >= 4) {
+        yearSet.add(activeDate.slice(0, 4));
+    }
+    Object.keys(booksStore).forEach(yr => {
+        if (Array.isArray(booksStore[yr]) && booksStore[yr].length > 0) {
+            yearSet.add(yr);
+        }
+    });
+    Object.keys(dailyStore).forEach(d => {
+        if (d.length >= 4 && cleanBookTitle(dailyStore[d]?.readingBook)) {
+            yearSet.add(d.slice(0, 4));
+        }
+    });
+
+    return Array.from(yearSet).sort().reverse();
+}
+
+function updateBooksTabBadge() {
+    const badge = document.getElementById('books-tab-count');
+    if (!badge) return;
+    const currentYear = String(new Date().getFullYear());
+    const count = getBooksForYear(currentYear).length;
+    badge.textContent = count;
+}
+
+function updateReadingBooksDatalist() {
+    const datalist = document.getElementById('reading-books-datalist');
+    if (!datalist) return;
+    const recordYear = (activeDate && activeDate.length >= 4)
+        ? activeDate.slice(0, 4)
+        : String(new Date().getFullYear());
+    const books = getBooksForYear(recordYear);
+    datalist.innerHTML = books
+        .map(b => `<option value="${escapeHtml(b.title)}"></option>`)
+        .join('');
+}
+
+function removeBookFromYear(year, targetKey) {
+    const yr = String(year);
+    const books = getBooksForYear(yr);
+    const target = books.find(b => b.key === targetKey);
+    const displayTitle = target ? target.title : '';
+
+    if (Array.isArray(booksStore[yr])) {
+        booksStore[yr] = booksStore[yr].filter(item => normalizeBookKey(item.title) !== targetKey);
+        saveBooksStore();
+    }
+
+    // 同步清除該年度每日紀錄中相同書名的欄位，避免重新整理後又自動帶入
+    let dailyChanged = false;
+    Object.keys(dailyStore).forEach(d => {
+        if (d.startsWith(`${yr}-`) && normalizeBookKey(dailyStore[d]?.readingBook) === targetKey) {
+            dailyStore[d].readingBook = '';
+            dailyChanged = true;
+        }
+    });
+    if (dailyChanged) {
+        localStorage.setItem(STORAGE_KEYS.DAILY, JSON.stringify(dailyStore));
+        if (activeDate.startsWith(`${yr}-`)) {
+            const readingBookInput = document.getElementById('reading-book');
+            if (readingBookInput && normalizeBookKey(readingBookInput.value) === targetKey) {
+                readingBookInput.value = '';
+            }
+            updateFormatPreview();
+        }
+    }
+
+    updateBooksTabBadge();
+    updateReadingBooksDatalist();
+    renderBooksView();
+    if (displayTitle) {
+        showToast(`🗑️ 已從 ${yr} 年度書單移除《${displayTitle}》`);
+    }
+}
+
+function initBooksView() {
+    syncDailyBooksToStore();
+
+    const yearSelect = document.getElementById('books-year-select');
+    if (yearSelect) {
+        yearSelect.addEventListener('change', (e) => {
+            selectedBooksYear = e.target.value;
+            renderBooksView();
+        });
+    }
+
+    const manualForm = document.getElementById('manual-add-book-form');
+    const manualInput = document.getElementById('manual-book-input');
+    if (manualForm && manualInput) {
+        manualForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const raw = manualInput.value.trim();
+            if (!raw) {
+                showToast('請先輸入要加入書單的書名', true);
+                return;
+            }
+            const todayStr = getLocalDateString(new Date());
+            const defaultDate = todayStr.startsWith(`${selectedBooksYear}-`)
+                ? todayStr
+                : `${selectedBooksYear}-01-01`;
+            const res = registerBookForYear(selectedBooksYear, raw, defaultDate, { silent: false });
+            if (res.status === 'added' || res.status === 'duplicate') {
+                manualInput.value = '';
+                renderBooksView();
+            }
+        });
+    }
+
+    const searchInput = document.getElementById('books-search-input');
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            renderBooksView();
+        });
+    }
+
+    const copyBtn = document.getElementById('copy-books-btn');
+    if (copyBtn) {
+        copyBtn.addEventListener('click', copyAnnualBooksList);
+    }
+}
+
+function renderBooksView() {
+    const yearSelect = document.getElementById('books-year-select');
+    const yearLabel = document.getElementById('books-view-year-label');
+    const grid = document.getElementById('books-list-grid');
+    if (!grid) return;
+
+    const years = getAvailableBookYears();
+    if (!years.includes(selectedBooksYear)) {
+        selectedBooksYear = years[0] || String(new Date().getFullYear());
+    }
+
+    if (yearSelect) {
+        const currentYear = String(new Date().getFullYear());
+        yearSelect.innerHTML = years
+            .map(yr => `<option value="${escapeHtml(yr)}" ${yr === selectedBooksYear ? 'selected' : ''}>${escapeHtml(yr)} 年${yr === currentYear ? '（今年）' : ''}</option>`)
+            .join('');
+    }
+    if (yearLabel) {
+        yearLabel.textContent = selectedBooksYear;
+    }
+
+    const books = getBooksForYear(selectedBooksYear);
+
+    // 計算該年度閱讀打卡總天數（有勾選閱讀 20 分鐘或填寫閱讀書籍的天數）
+    let totalReadingDays = 0;
+    Object.keys(dailyStore).forEach(d => {
+        if (!d.startsWith(`${selectedBooksYear}-`)) return;
+        const dayData = dailyStore[d];
+        if (dayData?.checks?.['chk-lang-read'] || cleanBookTitle(dayData?.readingBook)) {
+            totalReadingDays++;
+        }
+    });
+
+    // 最新閱讀書籍
+    let latestBook = null;
+    books.forEach(b => {
+        if (!latestBook || (b.lastDate && b.lastDate >= (latestBook.lastDate || ''))) {
+            latestBook = b;
+        }
+    });
+
+    const kpiCount = document.getElementById('books-kpi-count');
+    const kpiDays = document.getElementById('books-kpi-days');
+    const kpiMins = document.getElementById('books-kpi-mins');
+    const kpiLatest = document.getElementById('books-kpi-latest');
+    const kpiLatestDate = document.getElementById('books-kpi-latest-date');
+
+    if (kpiCount) kpiCount.textContent = books.length;
+    if (kpiDays) kpiDays.textContent = totalReadingDays;
+    if (kpiMins) kpiMins.textContent = `累計約 ${totalReadingDays * 20} 分鐘深度閱讀`;
+    if (kpiLatest) {
+        kpiLatest.textContent = latestBook ? `《${latestBook.title}》` : '尚無紀錄';
+    }
+    if (kpiLatestDate) {
+        kpiLatestDate.textContent = latestBook?.lastDate
+            ? `最近紀錄日期：${latestBook.lastDate} (${formatDateToShortMD(latestBook.lastDate)})`
+            : '在每日閱讀 20 分鐘填入書名即可自動收錄';
+    }
+
+    const keyword = (document.getElementById('books-search-input')?.value || '').trim().toLowerCase();
+    const indexedBooks = books.map((b, idx) => ({ ...b, indexNum: idx + 1 }));
+    const filtered = keyword
+        ? indexedBooks.filter(b => b.title.toLowerCase().includes(keyword))
+        : indexedBooks;
+
+    grid.innerHTML = '';
+
+    if (filtered.length === 0) {
+        grid.innerHTML = `
+            <div class="books-empty-state">
+                <div class="books-empty-icon">📚</div>
+                <div class="books-empty-title">${keyword ? '找不到符合關鍵字的書本' : `${escapeHtml(selectedBooksYear)} 年度尚無閱讀書籍紀錄`}</div>
+                <div class="books-empty-desc">${keyword ? '請嘗試其他關鍵字，或清空搜尋框查看全部書單。' : '在「每日 To-do 與成果記錄」的「📖 閱讀 20 分鐘」旁輸入書名，新書就會自動列入今年度閱讀書單（重複書名不重複列入）！'}</div>
+            </div>
+        `;
+        return;
+    }
+
+    filtered.forEach(book => {
+        const card = document.createElement('div');
+        card.className = 'book-card';
+
+        const numStr = String(book.indexNum).padStart(2, '0');
+        const dayCount = book.readDays.length;
+        const daysLabel = dayCount > 0 ? `🔥 閱讀 ${dayCount} 天` : '📌 已列入書單';
+
+        let rangeText = '';
+        if (dayCount > 1) {
+            rangeText = `${formatDateToShortMD(book.firstDate)} ～ ${formatDateToShortMD(book.lastDate)}`;
+        } else if (book.firstDate) {
+            rangeText = `收錄於 ${formatDateToShortMD(book.firstDate)}`;
+        }
+
+        const recentDays = book.readDays.slice(-5);
+        const extraCount = Math.max(0, dayCount - recentDays.length);
+        const chipsHtml = recentDays.length > 0
+            ? `<div class="book-dates-chips">
+                ${extraCount > 0 ? `<span class="book-date-more">+${extraCount} 天</span>` : ''}
+                ${recentDays.map(d => `<button type="button" class="book-date-chip" data-date="${escapeHtml(d)}" title="跳轉至 ${escapeHtml(d)} 打卡紀錄">${escapeHtml(formatDateToShortMD(d))}</button>`).join('')}
+               </div>`
+            : '';
+
+        card.innerHTML = `
+            <div class="book-card-top">
+                <div class="book-title-group">
+                    <span class="book-index-badge">#${numStr}</span>
+                    <h4 class="book-card-title">《${escapeHtml(book.title)}》</h4>
+                </div>
+                <button type="button" class="book-remove-btn" title="從年度書單移除">✕</button>
+            </div>
+            <div class="book-stats-row">
+                <span class="book-days-pill">${daysLabel}</span>
+                <span class="book-date-range">${escapeHtml(rangeText)}</span>
+            </div>
+            ${chipsHtml}
+        `;
+
+        card.querySelector('.book-remove-btn').addEventListener('click', () => {
+            removeBookFromYear(selectedBooksYear, book.key);
+        });
+
+        card.querySelectorAll('.book-date-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const targetDate = chip.dataset.date;
+                if (!targetDate) return;
+                commitCurrentReadingBook({ silent: true });
+                saveCurrentDailyData();
+                activeDate = targetDate;
+                const dateInput = document.getElementById('current-date-input');
+                if (dateInput) dateInput.value = activeDate;
+                updateDateBadge(activeDate);
+                loadDailyData(activeDate);
+                updateFormatPreview();
+
+                const dailyTab = document.querySelector('.tab-btn[data-view="daily"]');
+                if (dailyTab) dailyTab.click();
+                showToast(`已跳轉至 ${formatDateToShortMD(targetDate)} 的閱讀打卡紀錄`);
+            });
+        });
+
+        grid.appendChild(card);
+    });
+}
+
+function copyAnnualBooksList() {
+    const books = getBooksForYear(selectedBooksYear);
+    if (books.length === 0) {
+        showToast(`${selectedBooksYear} 年度尚無閱讀書單可複製`, true);
+        return;
+    }
+
+    let text = `【${selectedBooksYear} 年度閱讀書單｜共 ${books.length} 本】\n`;
+    books.forEach((b, idx) => {
+        const daysInfo = b.readDays.length > 0 ? `（閱讀 ${b.readDays.length} 天）` : '';
+        text += `${idx + 1}. 《${b.title}》${daysInfo}\n`;
+    });
+
+    navigator.clipboard.writeText(text.trim()).then(() => {
+        showToast(`📋 已複製 ${selectedBooksYear} 年度閱讀書單（共 ${books.length} 本）！`);
+    }).catch(() => fallbackCopy(text.trim()));
 }

@@ -74,6 +74,10 @@
                 <button type="button" class="tab-btn" data-view="analytics">
                     <span>📊</span> 歷史報表與數據分析
                 </button>
+                <button type="button" class="tab-btn" data-view="books">
+                    <span>📚</span> 今年度閱讀書單
+                    <span class="tab-count-badge" id="books-tab-count">0</span>
+                </button>
             </div>
             <div class="quick-status-chip" id="sync-status-indicator">
                 <span class="status-dot"></span>
@@ -328,7 +332,8 @@
                                 </label>
                                 <div class="inline-text-wrap">
                                     <span class="inline-text-icon">📚</span>
-                                    <input type="text" id="reading-book" class="inline-text-input" placeholder="目前閱讀的書籍..." aria-label="目前閱讀的書籍" autocomplete="off">
+                                    <input type="text" id="reading-book" class="inline-text-input" list="reading-books-datalist" placeholder="目前閱讀的書籍..." aria-label="目前閱讀的書籍" autocomplete="off">
+                                    <datalist id="reading-books-datalist"></datalist>
                                 </div>
                             </div>
                         </div>
@@ -884,6 +889,74 @@
                             </tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================= 今年度閱讀書單視圖 (BOOKS VIEW) ======================= -->
+        <section id="books-view" class="view-content">
+            <div class="books-container glass-panel">
+                <div class="books-hero-header">
+                    <div class="hero-left">
+                        <span class="hero-badge">📚 年度閱讀足跡</span>
+                        <h2 class="hero-title"><span id="books-view-year-label">2026</span> 年度閱讀書單 ｜ Annual Reading List</h2>
+                        <p class="hero-desc">在每日「📖 閱讀 20 分鐘」輸入新書即自動列入今年度書單；重複輸入的書本不重複列入，並自動累計閱讀天數。</p>
+                    </div>
+                    <div class="books-hero-actions">
+                        <div class="books-year-picker">
+                            <label for="books-year-select" class="books-year-label">年度：</label>
+                            <select id="books-year-select" class="books-year-select" aria-label="選擇閱讀書單年份"></select>
+                        </div>
+                        <button type="button" class="btn-secondary" id="copy-books-btn" title="複製該年度閱讀書單">
+                            <span>📋</span> 複製年度書單
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 年度閱讀 KPI 摘要 -->
+                <div class="kpi-cards-grid books-kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-icon">📚</span>
+                            <span class="kpi-title">年度閱讀總書數</span>
+                        </div>
+                        <div class="kpi-value"><strong id="books-kpi-count">0</strong> <span class="kpi-unit">本書</span></div>
+                        <div class="kpi-subtitle">自動去重統計之不重複書本</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-icon">🔥</span>
+                            <span class="kpi-title">年度閱讀打卡天數</span>
+                        </div>
+                        <div class="kpi-value"><strong id="books-kpi-days">0</strong> <span class="kpi-unit">天</span></div>
+                        <div class="kpi-subtitle" id="books-kpi-mins">累計約 0 分鐘深度閱讀</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-icon">📖</span>
+                            <span class="kpi-title">最近閱讀書籍</span>
+                        </div>
+                        <div class="kpi-value books-kpi-latest-val"><strong id="books-kpi-latest">尚無紀錄</strong></div>
+                        <div class="kpi-subtitle" id="books-kpi-latest-date">在每日閱讀 20 分鐘填入書名即可記錄</div>
+                    </div>
+                </div>
+
+                <!-- 手動新增與搜尋工具列 -->
+                <div class="books-toolbar">
+                    <form id="manual-add-book-form" class="manual-book-form">
+                        <input type="text" id="manual-book-input" class="form-input" placeholder="➕ 手動新增今年度閱讀過的書名（重複書名將自動略過）..." autocomplete="off">
+                        <button type="submit" class="btn-primary books-add-btn">加入書單</button>
+                    </form>
+                    <div class="books-search-box">
+                        <input type="text" id="books-search-input" class="form-input" placeholder="🔍 搜尋已讀書名..." autocomplete="off">
+                    </div>
+                </div>
+
+                <!-- 書單卡片清單 -->
+                <div id="books-list-grid" class="books-grid">
+                    <!-- 由 JS 動態渲染年度閱讀過的書本 -->
                 </div>
             </div>
         </section>
