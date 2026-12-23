@@ -759,6 +759,53 @@ body.theme-light .date-input::-webkit-calendar-picker-indicator {
     user-select: none;
 }
 
+/* 含行內文字輸入框的打卡項目（如閱讀書籍名稱） */
+.inline-text-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-sm);
+    padding: 0.25rem 0.65rem;
+    flex: 0 1 210px;
+    min-width: 150px;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.inline-text-wrap:hover {
+    border-color: var(--border-glass-hover);
+}
+.inline-text-wrap:focus-within {
+    border-color: var(--accent-cyan);
+    box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15);
+}
+.inline-text-icon {
+    font-size: 0.82rem;
+    line-height: 1;
+    user-select: none;
+}
+.inline-text-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    font-weight: 500;
+    outline: none;
+    padding: 0.1rem 0;
+}
+.inline-text-input::placeholder {
+    color: var(--text-dim);
+    font-weight: 400;
+}
+@media (max-width: 560px) {
+    .inline-text-wrap {
+        flex: 1 1 100%;
+        margin-left: 2.1rem;
+    }
+}
+
 /* 飲食子群組 */
 .sub-group-card {
     background: rgba(255, 255, 255, 0.025);

@@ -320,11 +320,17 @@
                                 <span class="checkmark"></span>
                                 <span class="item-text"><strong>🔤 複習英文單字</strong><span class="item-sub">（每日打卡累積字彙量）</span></span>
                             </label>
-                            <label class="check-item-row" for="chk-lang-read">
-                                <input type="checkbox" id="chk-lang-read" class="custom-checkbox" data-cat="lang" data-label="閱讀 20 分鐘（技術或非技術書籍）">
-                                <span class="checkmark"></span>
-                                <span class="item-text"><strong>📖 閱讀 20 分鐘</strong><span class="item-sub">（技術或非技術書籍）</span></span>
-                            </label>
+                            <div class="check-item-row check-item-with-input">
+                                <label class="check-item-label-area" for="chk-lang-read">
+                                    <input type="checkbox" id="chk-lang-read" class="custom-checkbox" data-cat="lang" data-label="閱讀 20 分鐘（技術或非技術書籍）">
+                                    <span class="checkmark"></span>
+                                    <span class="item-text"><strong>📖 閱讀 20 分鐘</strong><span class="item-sub">（技術或非技術書籍）</span></span>
+                                </label>
+                                <div class="inline-text-wrap">
+                                    <span class="inline-text-icon">📚</span>
+                                    <input type="text" id="reading-book" class="inline-text-input" placeholder="目前閱讀的書籍..." aria-label="目前閱讀的書籍" autocomplete="off">
+                                </div>
+                            </div>
                         </div>
                     </section>
 

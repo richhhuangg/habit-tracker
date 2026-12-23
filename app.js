@@ -361,6 +361,12 @@ function loadDailyData(dateStr) {
         pushupsInput.value = data.pushupsCount ?? '';
     }
 
+    // 目前閱讀的書籍
+    const readingBookInput = document.getElementById('reading-book');
+    if (readingBookInput) {
+        readingBookInput.value = data.readingBook ?? '';
+    }
+
     // Top 3
     document.getElementById('top3-1').value = data.top3?.[0] || '';
     document.getElementById('top3-2').value = data.top3?.[1] || '';
@@ -396,10 +402,12 @@ function saveCurrentDailyData() {
     });
 
     const pushupsCount = document.getElementById('pushups-count')?.value.trim() || '';
+    const readingBook = document.getElementById('reading-book')?.value.trim() || '';
 
     const data = {
         checks,
         pushupsCount,
+        readingBook,
         top3: [
             document.getElementById('top3-1').value.trim(),
             document.getElementById('top3-2').value.trim(),
@@ -457,6 +465,20 @@ function initAutoSave() {
             const pushupsChk = document.getElementById('chk-pushups');
             if (!isNaN(val) && val > 0 && pushupsChk && !pushupsChk.checked) {
                 pushupsChk.checked = true;
+            }
+            saveCurrentDailyData();
+            updateScorecardStats();
+            updateFormatPreview();
+        });
+    }
+
+    const readingBookInput = document.getElementById('reading-book');
+    if (readingBookInput) {
+        readingBookInput.addEventListener('input', () => {
+            const val = readingBookInput.value.trim();
+            const readChk = document.getElementById('chk-lang-read');
+            if (val.length > 0 && readChk && !readChk.checked) {
+                readChk.checked = true;
             }
             saveCurrentDailyData();
             updateScorecardStats();
@@ -559,6 +581,17 @@ function getHabitItemLabel(chk, dayData) {
             : (document.getElementById('pushups-count')?.value ?? '');
         const count = String(rawCount).trim();
         return count ? `每日伏立挺身 ${count} 下` : '每日伏立挺身';
+    }
+    if (chk.id === 'chk-lang-read') {
+        const rawBook = dayData !== undefined
+            ? (dayData?.readingBook ?? '')
+            : (document.getElementById('reading-book')?.value ?? '');
+        const book = String(rawBook).trim();
+        if (book) {
+            const formattedBook = (book.startsWith('《') && book.endsWith('》')) ? book : `《${book}》`;
+            return `閱讀 20 分鐘 ${formattedBook}`;
+        }
+        return chk.dataset.label || '閱讀 20 分鐘（技術或非技術書籍）';
     }
     return chk.dataset.label || '';
 }
@@ -1219,6 +1252,7 @@ function calculateDayStats(dateStr) {
     const score = parseInt(data.score, 10) || 0;
 
     const hasAnyContent = totalChecked > 0 || score > 0 || aiTime > 0 ||
+        Boolean(data.readingBook) ||
         (data.top3 && data.top3.some(Boolean)) ||
         (data.journal && data.journal.some(Boolean)) ||
         (data.ai?.topic || data.ai?.output);
@@ -1530,7 +1564,7 @@ function renderHistoryTable(keyword = '') {
     const filteredDates = dates.filter(d => {
         const data = dailyStore[d] || {};
         if (!keyword) return true;
-        const text = `${d} ${data.ai?.topic || ''} ${data.ai?.output || ''} ${(data.top3 || []).join(' ')} ${(data.journal || []).join(' ')} ${data.best_thing || ''}`.toLowerCase();
+        const text = `${d} ${data.readingBook || ''} ${data.ai?.topic || ''} ${data.ai?.output || ''} ${(data.top3 || []).join(' ')} ${(data.journal || []).join(' ')} ${data.best_thing || ''}`.toLowerCase();
         return text.includes(keyword);
     });
 
