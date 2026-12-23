@@ -10,6 +10,7 @@ const STORAGE_KEYS = {
     DAILY: 'balanced_scorecard_daily',
     WEEKLY: 'balanced_scorecard_weekly',
     BOOKS: 'balanced_scorecard_books',
+    LEARNING: 'balanced_scorecard_learning',
     SETTINGS: 'balanced_scorecard_settings',
     THEME: 'balanced_scorecard_theme'
 };
@@ -17,7 +18,9 @@ const STORAGE_KEYS = {
 let dailyStore = JSON.parse(localStorage.getItem(STORAGE_KEYS.DAILY)) || {};
 let weeklyStore = JSON.parse(localStorage.getItem(STORAGE_KEYS.WEEKLY)) || {};
 let booksStore = JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKS)) || {};
+let learningStore = JSON.parse(localStorage.getItem(STORAGE_KEYS.LEARNING)) || {};
 let selectedBooksYear = String(new Date().getFullYear());
+let selectedLearningYear = String(new Date().getFullYear());
 let settings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS)) || {
     mode: 'gform',
     formUrl: '',
@@ -105,6 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initWeeklyReview();
     initAnalyticsView();
     initBooksView();
+    initLearningView();
 
     // 載入當前日期的資料
     loadDailyData(activeDate);
@@ -147,6 +151,7 @@ function initDateControls() {
     dateInput.addEventListener('change', (e) => {
         if (e.target.value) {
             commitCurrentReadingBook({ silent: true });
+            commitCurrentLearningUnit({ silent: true });
             saveCurrentDailyData(); // 切換前儲存
             activeDate = e.target.value;
             updateDateBadge(activeDate);
@@ -157,6 +162,7 @@ function initDateControls() {
 
     prevBtn.addEventListener('click', () => {
         commitCurrentReadingBook({ silent: true });
+        commitCurrentLearningUnit({ silent: true });
         saveCurrentDailyData();
         const d = new Date(activeDate);
         d.setDate(d.getDate() - 1);
@@ -169,6 +175,7 @@ function initDateControls() {
 
     nextBtn.addEventListener('click', () => {
         commitCurrentReadingBook({ silent: true });
+        commitCurrentLearningUnit({ silent: true });
         saveCurrentDailyData();
         const d = new Date(activeDate);
         d.setDate(d.getDate() + 1);
@@ -181,6 +188,7 @@ function initDateControls() {
 
     todayBtn.addEventListener('click', () => {
         commitCurrentReadingBook({ silent: true });
+        commitCurrentLearningUnit({ silent: true });
         saveCurrentDailyData();
         activeDate = getLocalDateString(new Date());
         dateInput.value = activeDate;
@@ -228,17 +236,19 @@ function setRating(val) {
     });
 }
 
-// 視圖切換 (每日 vs 每週 vs 歷史報表 vs 今年度閱讀書單)
+// 視圖切換 (每日 vs 每週 vs 歷史報表 vs 今年度閱讀書單 vs 今年度學習項目)
 function initViewSwitching() {
     const tabs = document.querySelectorAll('.tab-btn');
     const dailyView = document.getElementById('daily-view');
     const weeklyView = document.getElementById('weekly-view');
     const analyticsView = document.getElementById('analytics-view');
     const booksView = document.getElementById('books-view');
+    const learningView = document.getElementById('learning-view');
 
     tabs.forEach(tab => {
         tab.addEventListener('click', () => {
             commitCurrentReadingBook({ silent: true });
+            commitCurrentLearningUnit({ silent: true });
 
             tabs.forEach(t => t.classList.remove('active'));
             tab.classList.add('active');
@@ -248,6 +258,7 @@ function initViewSwitching() {
             weeklyView.classList.remove('active');
             if (analyticsView) analyticsView.classList.remove('active');
             if (booksView) booksView.classList.remove('active');
+            if (learningView) learningView.classList.remove('active');
 
             if (view === 'daily') {
                 dailyView.classList.add('active');
@@ -263,6 +274,11 @@ function initViewSwitching() {
                 if (booksView) {
                     booksView.classList.add('active');
                     renderBooksView();
+                }
+            } else if (view === 'learning') {
+                if (learningView) {
+                    learningView.classList.add('active');
+                    renderLearningView();
                 }
             }
         });
@@ -385,6 +401,13 @@ function loadDailyData(dateStr) {
     }
     updateReadingBooksDatalist();
 
+    // 目前學習項目
+    const learningUnitInput = document.getElementById('learning-unit');
+    if (learningUnitInput) {
+        learningUnitInput.value = data.learningUnit ?? '';
+    }
+    updateLearningUnitsDatalist();
+
     // Top 3
     document.getElementById('top3-1').value = data.top3?.[0] || '';
     document.getElementById('top3-2').value = data.top3?.[1] || '';
@@ -421,11 +444,13 @@ function saveCurrentDailyData() {
 
     const pushupsCount = document.getElementById('pushups-count')?.value.trim() || '';
     const readingBook = document.getElementById('reading-book')?.value.trim() || '';
+    const learningUnit = document.getElementById('learning-unit')?.value.trim() || '';
 
     const data = {
         checks,
         pushupsCount,
         readingBook,
+        learningUnit,
         top3: [
             document.getElementById('top3-1').value.trim(),
             document.getElementById('top3-2').value.trim(),
@@ -518,6 +543,37 @@ function initAutoSave() {
         readingBookInput.addEventListener('change', () => {
             if (handledByEnter) return;
             commitCurrentReadingBook({ silent: false });
+        });
+    }
+
+    const learningUnitInput = document.getElementById('learning-unit');
+    if (learningUnitInput) {
+        let handledByEnter = false;
+
+        learningUnitInput.addEventListener('input', () => {
+            const val = learningUnitInput.value.trim();
+            const unitChk = document.getElementById('chk-tech-unit');
+            if (val.length > 0 && unitChk && !unitChk.checked) {
+                unitChk.checked = true;
+            }
+            saveCurrentDailyData();
+            updateScorecardStats();
+            updateFormatPreview();
+        });
+
+        learningUnitInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handledByEnter = true;
+                commitCurrentLearningUnit({ silent: false });
+                learningUnitInput.blur();
+                setTimeout(() => { handledByEnter = false; }, 0);
+            }
+        });
+
+        learningUnitInput.addEventListener('change', () => {
+            if (handledByEnter) return;
+            commitCurrentLearningUnit({ silent: false });
         });
     }
 }
@@ -616,6 +672,16 @@ function getHabitItemLabel(chk, dayData) {
             : (document.getElementById('pushups-count')?.value ?? '');
         const count = String(rawCount).trim();
         return count ? `每日伏立挺身 ${count} 下` : '每日伏立挺身';
+    }
+    if (chk.id === 'chk-tech-unit') {
+        const rawUnit = dayData !== undefined
+            ? (dayData?.learningUnit ?? '')
+            : (document.getElementById('learning-unit')?.value ?? '');
+        const unit = String(rawUnit).trim();
+        if (unit) {
+            return `完成學習單元或主題：${unit}`;
+        }
+        return chk.dataset.label || '完成一個學習單元或主題';
     }
     if (chk.id === 'chk-lang-read') {
         const rawBook = dayData !== undefined
@@ -729,6 +795,7 @@ function initSyncAndForm() {
     // 儲存到本機
     document.getElementById('save-local-btn').addEventListener('click', () => {
         commitCurrentReadingBook({ silent: true });
+        commitCurrentLearningUnit({ silent: true });
         saveCurrentDailyData();
         showToast('✅ 成功儲存今日紀錄至瀏覽器本機！');
     });
@@ -755,6 +822,7 @@ function initSyncAndForm() {
 // 核心：將資料發送至 Google Form / GAS
 async function syncToGoogleForm() {
     commitCurrentReadingBook({ silent: true });
+    commitCurrentLearningUnit({ silent: true });
     saveCurrentDailyData();
 
     if (settings.mode === 'gas') {
@@ -1290,6 +1358,7 @@ function calculateDayStats(dateStr) {
 
     const hasAnyContent = totalChecked > 0 || score > 0 || aiTime > 0 ||
         Boolean(data.readingBook) ||
+        Boolean(data.learningUnit) ||
         (data.top3 && data.top3.some(Boolean)) ||
         (data.journal && data.journal.some(Boolean)) ||
         (data.ai?.topic || data.ai?.output);
@@ -1601,7 +1670,7 @@ function renderHistoryTable(keyword = '') {
     const filteredDates = dates.filter(d => {
         const data = dailyStore[d] || {};
         if (!keyword) return true;
-        const text = `${d} ${data.readingBook || ''} ${data.ai?.topic || ''} ${data.ai?.output || ''} ${(data.top3 || []).join(' ')} ${(data.journal || []).join(' ')} ${data.best_thing || ''}`.toLowerCase();
+        const text = `${d} ${data.readingBook || ''} ${data.learningUnit || ''} ${data.ai?.topic || ''} ${data.ai?.output || ''} ${(data.top3 || []).join(' ')} ${(data.journal || []).join(' ')} ${data.best_thing || ''}`.toLowerCase();
         return text.includes(keyword);
     });
 
@@ -1770,12 +1839,14 @@ function exportToCsv() {
 // 7. 備份完整 JSON
 function exportToJson() {
     commitCurrentReadingBook({ silent: true });
+    commitCurrentLearningUnit({ silent: true });
     const backupData = {
-        version: '1.1',
+        version: '1.2',
         exportedAt: new Date().toISOString(),
         daily: dailyStore,
         weekly: weeklyStore,
         books: booksStore,
+        learning: learningStore,
         settings: settings
     };
 
@@ -1820,15 +1891,27 @@ function importFromJson(e) {
                     });
                 });
             }
+            if (data.learning) {
+                Object.keys(data.learning).forEach(yr => {
+                    const incoming = Array.isArray(data.learning[yr]) ? data.learning[yr] : [];
+                    incoming.forEach(item => {
+                        if (item?.title) {
+                            registerLearningForYear(yr, item.title, item.firstDate || `${yr}-01-01`, { silent: true });
+                        }
+                    });
+                });
+            }
             if (data.settings) {
                 settings = { ...settings, ...data.settings };
                 localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
             }
 
             syncDailyBooksToStore();
+            syncDailyLearningToStore();
             loadDailyData(activeDate);
             renderAnalyticsDashboard();
             renderBooksView();
+            renderLearningView();
             showToast('🎉 成功匯入備份數據！');
         } catch (err) {
             console.error('Import error:', err);
@@ -2280,5 +2363,436 @@ function copyAnnualBooksList() {
 
     navigator.clipboard.writeText(text.trim()).then(() => {
         showToast(`📋 已複製 ${selectedBooksYear} 年度閱讀書單（共 ${books.length} 本）！`);
+    }).catch(() => fallbackCopy(text.trim()));
+}
+
+// ==========================================
+// 13. 今年度學習項目模組 (Annual Learning Topics Module)
+// ==========================================
+function cleanLearningTitle(raw) {
+    if (!raw) return '';
+    return String(raw)
+        .trim()
+        .replace(/^[《〈「『【"]+\s*|\s*[》〉」』】"]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function normalizeLearningKey(raw) {
+    return cleanLearningTitle(raw).toLowerCase();
+}
+
+function saveLearningStore() {
+    localStorage.setItem(STORAGE_KEYS.LEARNING, JSON.stringify(learningStore));
+}
+
+// 將新學習項目加入指定年度清單（若已存在相同項目則不重複列入）
+function registerLearningForYear(year, rawTitle, dateStr, options = { silent: false }) {
+    const title = cleanLearningTitle(rawTitle);
+    if (!title) return { status: 'empty' };
+
+    const yr = String(year || new Date().getFullYear());
+    const key = normalizeLearningKey(title);
+    if (!Array.isArray(learningStore[yr])) {
+        learningStore[yr] = [];
+    }
+
+    const existing = learningStore[yr].find(item => normalizeLearningKey(item.title) === key);
+    if (existing) {
+        if (dateStr && (!existing.firstDate || dateStr < existing.firstDate)) {
+            existing.firstDate = dateStr;
+            saveLearningStore();
+        }
+        updateLearningTabBadge();
+        updateLearningUnitsDatalist();
+        if (!options.silent) {
+            showToast(`💡「${existing.title}」已在 ${yr} 年度學習項目中，不重複列入`);
+        }
+        return { status: 'duplicate', item: existing };
+    }
+
+    const newItem = {
+        title,
+        firstDate: dateStr || getLocalDateString(new Date()),
+        addedAt: new Date().toISOString()
+    };
+    learningStore[yr].push(newItem);
+    saveLearningStore();
+    updateLearningTabBadge();
+    updateLearningUnitsDatalist();
+
+    if (!options.silent) {
+        showToast(`🎓 新學習項目「${title}」已列入 ${yr} 年度學習項目！`);
+    }
+    return { status: 'added', item: newItem };
+}
+
+// 確認並收錄目前「完成一個學習單元或主題」輸入框中的學習項目
+function commitCurrentLearningUnit(options = { silent: false }) {
+    const learningUnitInput = document.getElementById('learning-unit');
+    if (!learningUnitInput) return;
+    const raw = learningUnitInput.value.trim();
+    if (!raw) return;
+
+    saveCurrentDailyData();
+    const recordYear = (activeDate && activeDate.length >= 4)
+        ? activeDate.slice(0, 4)
+        : String(new Date().getFullYear());
+    registerLearningForYear(recordYear, raw, activeDate, options);
+}
+
+// 從既有每日紀錄同步尚未登錄的學習項目
+function syncDailyLearningToStore() {
+    const sortedDates = Object.keys(dailyStore).sort();
+    sortedDates.forEach(d => {
+        const rawUnit = dailyStore[d]?.learningUnit;
+        if (rawUnit && cleanLearningTitle(rawUnit)) {
+            const yr = d.slice(0, 4);
+            registerLearningForYear(yr, rawUnit, d, { silent: true });
+        }
+    });
+    updateLearningTabBadge();
+    updateLearningUnitsDatalist();
+}
+
+// 取得指定年度的完整去重學習項目與學習天數統計
+function getLearningItemsForYear(year) {
+    const yr = String(year || new Date().getFullYear());
+    const storedList = Array.isArray(learningStore[yr]) ? learningStore[yr] : [];
+
+    const daysByKey = new Map();
+    Object.keys(dailyStore).sort().forEach(d => {
+        if (!d.startsWith(`${yr}-`)) return;
+        const rawUnit = dailyStore[d]?.learningUnit;
+        const key = normalizeLearningKey(rawUnit);
+        if (!key) return;
+        if (!daysByKey.has(key)) {
+            daysByKey.set(key, []);
+        }
+        daysByKey.get(key).push(d);
+    });
+
+    const seen = new Set();
+    const result = [];
+
+    storedList.forEach(entry => {
+        const title = cleanLearningTitle(entry?.title);
+        const key = normalizeLearningKey(title);
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+
+        const learnDays = daysByKey.get(key) || [];
+        const firstDate = learnDays[0] || entry.firstDate || '';
+        const lastDate = learnDays[learnDays.length - 1] || entry.firstDate || '';
+
+        result.push({
+            title,
+            key,
+            firstDate,
+            lastDate,
+            learnDays
+        });
+    });
+
+    daysByKey.forEach((learnDays, key) => {
+        if (seen.has(key)) return;
+        seen.add(key);
+        const sampleDate = learnDays[0];
+        const title = cleanLearningTitle(dailyStore[sampleDate]?.learningUnit);
+        if (!title) return;
+        result.push({
+            title,
+            key,
+            firstDate: learnDays[0],
+            lastDate: learnDays[learnDays.length - 1],
+            learnDays
+        });
+    });
+
+    return result;
+}
+
+function getAvailableLearningYears() {
+    const currentYear = String(new Date().getFullYear());
+    const yearSet = new Set([currentYear]);
+
+    if (activeDate && activeDate.length >= 4) {
+        yearSet.add(activeDate.slice(0, 4));
+    }
+    Object.keys(learningStore).forEach(yr => {
+        if (Array.isArray(learningStore[yr]) && learningStore[yr].length > 0) {
+            yearSet.add(yr);
+        }
+    });
+    Object.keys(dailyStore).forEach(d => {
+        if (d.length >= 4 && cleanLearningTitle(dailyStore[d]?.learningUnit)) {
+            yearSet.add(d.slice(0, 4));
+        }
+    });
+
+    return Array.from(yearSet).sort().reverse();
+}
+
+function updateLearningTabBadge() {
+    const badge = document.getElementById('learning-tab-count');
+    if (!badge) return;
+    const currentYear = String(new Date().getFullYear());
+    const count = getLearningItemsForYear(currentYear).length;
+    badge.textContent = count;
+}
+
+function updateLearningUnitsDatalist() {
+    const datalist = document.getElementById('learning-units-datalist');
+    if (!datalist) return;
+    const recordYear = (activeDate && activeDate.length >= 4)
+        ? activeDate.slice(0, 4)
+        : String(new Date().getFullYear());
+    const items = getLearningItemsForYear(recordYear);
+    datalist.innerHTML = items
+        .map(item => `<option value="${escapeHtml(item.title)}"></option>`)
+        .join('');
+}
+
+function removeLearningFromYear(year, targetKey) {
+    const yr = String(year);
+    const items = getLearningItemsForYear(yr);
+    const target = items.find(i => i.key === targetKey);
+    const displayTitle = target ? target.title : '';
+
+    if (Array.isArray(learningStore[yr])) {
+        learningStore[yr] = learningStore[yr].filter(entry => normalizeLearningKey(entry.title) !== targetKey);
+        saveLearningStore();
+    }
+
+    let dailyChanged = false;
+    Object.keys(dailyStore).forEach(d => {
+        if (d.startsWith(`${yr}-`) && normalizeLearningKey(dailyStore[d]?.learningUnit) === targetKey) {
+            dailyStore[d].learningUnit = '';
+            dailyChanged = true;
+        }
+    });
+    if (dailyChanged) {
+        localStorage.setItem(STORAGE_KEYS.DAILY, JSON.stringify(dailyStore));
+        if (activeDate.startsWith(`${yr}-`)) {
+            const learningUnitInput = document.getElementById('learning-unit');
+            if (learningUnitInput && normalizeLearningKey(learningUnitInput.value) === targetKey) {
+                learningUnitInput.value = '';
+            }
+            updateFormatPreview();
+        }
+    }
+
+    updateLearningTabBadge();
+    updateLearningUnitsDatalist();
+    renderLearningView();
+    if (displayTitle) {
+        showToast(`🗑️ 已從 ${yr} 年度學習項目移除「${displayTitle}」`);
+    }
+}
+
+function initLearningView() {
+    syncDailyLearningToStore();
+
+    const yearSelect = document.getElementById('learning-year-select');
+    if (yearSelect) {
+        yearSelect.addEventListener('change', (e) => {
+            selectedLearningYear = e.target.value;
+            renderLearningView();
+        });
+    }
+
+    const manualForm = document.getElementById('manual-add-learning-form');
+    const manualInput = document.getElementById('manual-learning-input');
+    if (manualForm && manualInput) {
+        manualForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const raw = manualInput.value.trim();
+            if (!raw) {
+                showToast('請先輸入要加入清單的學習項目', true);
+                return;
+            }
+            const todayStr = getLocalDateString(new Date());
+            const defaultDate = todayStr.startsWith(`${selectedLearningYear}-`)
+                ? todayStr
+                : `${selectedLearningYear}-01-01`;
+            const res = registerLearningForYear(selectedLearningYear, raw, defaultDate, { silent: false });
+            if (res.status === 'added' || res.status === 'duplicate') {
+                manualInput.value = '';
+                renderLearningView();
+            }
+        });
+    }
+
+    const searchInput = document.getElementById('learning-search-input');
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            renderLearningView();
+        });
+    }
+
+    const copyBtn = document.getElementById('copy-learning-btn');
+    if (copyBtn) {
+        copyBtn.addEventListener('click', copyAnnualLearningList);
+    }
+}
+
+function renderLearningView() {
+    const yearSelect = document.getElementById('learning-year-select');
+    const yearLabel = document.getElementById('learning-view-year-label');
+    const grid = document.getElementById('learning-list-grid');
+    if (!grid) return;
+
+    const years = getAvailableLearningYears();
+    if (!years.includes(selectedLearningYear)) {
+        selectedLearningYear = years[0] || String(new Date().getFullYear());
+    }
+
+    if (yearSelect) {
+        const currentYear = String(new Date().getFullYear());
+        yearSelect.innerHTML = years
+            .map(yr => `<option value="${escapeHtml(yr)}" ${yr === selectedLearningYear ? 'selected' : ''}>${escapeHtml(yr)} 年${yr === currentYear ? '（今年）' : ''}</option>`)
+            .join('');
+    }
+    if (yearLabel) {
+        yearLabel.textContent = selectedLearningYear;
+    }
+
+    const items = getLearningItemsForYear(selectedLearningYear);
+
+    // 計算該年度完成學習單元打卡總天數
+    let totalUnitDays = 0;
+    Object.keys(dailyStore).forEach(d => {
+        if (!d.startsWith(`${selectedLearningYear}-`)) return;
+        const dayData = dailyStore[d];
+        if (dayData?.checks?.['chk-tech-unit'] || cleanLearningTitle(dayData?.learningUnit)) {
+            totalUnitDays++;
+        }
+    });
+
+    // 最新學習項目
+    let latestItem = null;
+    items.forEach(item => {
+        if (!latestItem || (item.lastDate && item.lastDate >= (latestItem.lastDate || ''))) {
+            latestItem = item;
+        }
+    });
+
+    const kpiCount = document.getElementById('learning-kpi-count');
+    const kpiDays = document.getElementById('learning-kpi-days');
+    const kpiLatest = document.getElementById('learning-kpi-latest');
+    const kpiLatestDate = document.getElementById('learning-kpi-latest-date');
+
+    if (kpiCount) kpiCount.textContent = items.length;
+    if (kpiDays) kpiDays.textContent = totalUnitDays;
+    if (kpiLatest) {
+        kpiLatest.textContent = latestItem ? latestItem.title : '尚無紀錄';
+    }
+    if (kpiLatestDate) {
+        kpiLatestDate.textContent = latestItem?.lastDate
+            ? `最近紀錄日期：${latestItem.lastDate} (${formatDateToShortMD(latestItem.lastDate)})`
+            : '在完成學習單元或主題旁填入項目即可自動收錄';
+    }
+
+    const keyword = (document.getElementById('learning-search-input')?.value || '').trim().toLowerCase();
+    const indexedItems = items.map((item, idx) => ({ ...item, indexNum: idx + 1 }));
+    const filtered = keyword
+        ? indexedItems.filter(item => item.title.toLowerCase().includes(keyword))
+        : indexedItems;
+
+    grid.innerHTML = '';
+
+    if (filtered.length === 0) {
+        grid.innerHTML = `
+            <div class="books-empty-state">
+                <div class="books-empty-icon">🎓</div>
+                <div class="books-empty-title">${keyword ? '找不到符合關鍵字的學習項目' : `${escapeHtml(selectedLearningYear)} 年度尚無學習項目紀錄`}</div>
+                <div class="books-empty-desc">${keyword ? '請嘗試其他關鍵字，或清空搜尋框查看全部清單。' : '在「每日 To-do 與成果記錄」的「📚 完成一個學習單元或主題」旁輸入學習項目，新項目就會自動列入今年度學習項目（重複項目不重複列入）！'}</div>
+            </div>
+        `;
+        return;
+    }
+
+    filtered.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'book-card';
+
+        const numStr = String(item.indexNum).padStart(2, '0');
+        const dayCount = item.learnDays.length;
+        const daysLabel = dayCount > 0 ? `🔥 學習 ${dayCount} 天` : '📌 已列入清單';
+
+        let rangeText = '';
+        if (dayCount > 1) {
+            rangeText = `${formatDateToShortMD(item.firstDate)} ～ ${formatDateToShortMD(item.lastDate)}`;
+        } else if (item.firstDate) {
+            rangeText = `收錄於 ${formatDateToShortMD(item.firstDate)}`;
+        }
+
+        const recentDays = item.learnDays.slice(-5);
+        const extraCount = Math.max(0, dayCount - recentDays.length);
+        const chipsHtml = recentDays.length > 0
+            ? `<div class="book-dates-chips">
+                ${extraCount > 0 ? `<span class="book-date-more">+${extraCount} 天</span>` : ''}
+                ${recentDays.map(d => `<button type="button" class="book-date-chip" data-date="${escapeHtml(d)}" title="跳轉至 ${escapeHtml(d)} 打卡紀錄">${escapeHtml(formatDateToShortMD(d))}</button>`).join('')}
+               </div>`
+            : '';
+
+        card.innerHTML = `
+            <div class="book-card-top">
+                <div class="book-title-group">
+                    <span class="book-index-badge">#${numStr}</span>
+                    <h4 class="book-card-title">${escapeHtml(item.title)}</h4>
+                </div>
+                <button type="button" class="book-remove-btn" title="從年度學習項目移除">✕</button>
+            </div>
+            <div class="book-stats-row">
+                <span class="book-days-pill">${daysLabel}</span>
+                <span class="book-date-range">${escapeHtml(rangeText)}</span>
+            </div>
+            ${chipsHtml}
+        `;
+
+        card.querySelector('.book-remove-btn').addEventListener('click', () => {
+            removeLearningFromYear(selectedLearningYear, item.key);
+        });
+
+        card.querySelectorAll('.book-date-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const targetDate = chip.dataset.date;
+                if (!targetDate) return;
+                commitCurrentReadingBook({ silent: true });
+                commitCurrentLearningUnit({ silent: true });
+                saveCurrentDailyData();
+                activeDate = targetDate;
+                const dateInput = document.getElementById('current-date-input');
+                if (dateInput) dateInput.value = activeDate;
+                updateDateBadge(activeDate);
+                loadDailyData(activeDate);
+                updateFormatPreview();
+
+                const dailyTab = document.querySelector('.tab-btn[data-view="daily"]');
+                if (dailyTab) dailyTab.click();
+                showToast(`已跳轉至 ${formatDateToShortMD(targetDate)} 的學習打卡紀錄`);
+            });
+        });
+
+        grid.appendChild(card);
+    });
+}
+
+function copyAnnualLearningList() {
+    const items = getLearningItemsForYear(selectedLearningYear);
+    if (items.length === 0) {
+        showToast(`${selectedLearningYear} 年度尚無學習項目可複製`, true);
+        return;
+    }
+
+    let text = `【${selectedLearningYear} 年度學習項目｜共 ${items.length} 項】\n`;
+    items.forEach((item, idx) => {
+        const daysInfo = item.learnDays.length > 0 ? `（學習 ${item.learnDays.length} 天）` : '';
+        text += `${idx + 1}. ${item.title}${daysInfo}\n`;
+    });
+
+    navigator.clipboard.writeText(text.trim()).then(() => {
+        showToast(`📋 已複製 ${selectedLearningYear} 年度學習項目（共 ${items.length} 項）！`);
     }).catch(() => fallbackCopy(text.trim()));
 }

@@ -78,6 +78,10 @@
                     <span>📚</span> 今年度閱讀書單
                     <span class="tab-count-badge" id="books-tab-count">0</span>
                 </button>
+                <button type="button" class="tab-btn" data-view="learning">
+                    <span>🎓</span> 今年度學習項目
+                    <span class="tab-count-badge" id="learning-tab-count">0</span>
+                </button>
             </div>
             <div class="quick-status-chip" id="sync-status-indicator">
                 <span class="status-dot"></span>
@@ -270,11 +274,18 @@
                                 <span class="checkmark"></span>
                                 <span class="item-text"><strong>🤖 AI 技術學習 30 分鐘</strong></span>
                             </label>
-                            <label class="check-item-row" for="chk-tech-unit">
-                                <input type="checkbox" id="chk-tech-unit" class="custom-checkbox" data-cat="tech" data-label="完成一個學習單元或主題">
-                                <span class="checkmark"></span>
-                                <span class="item-text"><strong>📚 完成一個學習單元或主題</strong></span>
-                            </label>
+                            <div class="check-item-row check-item-with-input">
+                                <label class="check-item-label-area" for="chk-tech-unit">
+                                    <input type="checkbox" id="chk-tech-unit" class="custom-checkbox" data-cat="tech" data-label="完成一個學習單元或主題">
+                                    <span class="checkmark"></span>
+                                    <span class="item-text"><strong>📚 完成一個學習單元或主題</strong></span>
+                                </label>
+                                <div class="inline-text-wrap">
+                                    <span class="inline-text-icon">🎓</span>
+                                    <input type="text" id="learning-unit" class="inline-text-input" list="learning-units-datalist" placeholder="目前學習項目..." aria-label="目前學習項目" autocomplete="off">
+                                    <datalist id="learning-units-datalist"></datalist>
+                                </div>
+                            </div>
                             <label class="check-item-row" for="chk-tech-hands">
                                 <input type="checkbox" id="chk-tech-hands" class="custom-checkbox" data-cat="tech" data-label="動手實作／寫程式 10～20 分鐘">
                                 <span class="checkmark"></span>
@@ -957,6 +968,74 @@
                 <!-- 書單卡片清單 -->
                 <div id="books-list-grid" class="books-grid">
                     <!-- 由 JS 動態渲染年度閱讀過的書本 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================= 今年度學習項目視圖 (LEARNING VIEW) ======================= -->
+        <section id="learning-view" class="view-content">
+            <div class="books-container glass-panel">
+                <div class="books-hero-header">
+                    <div class="hero-left">
+                        <span class="hero-badge">🎓 年度學習足跡</span>
+                        <h2 class="hero-title"><span id="learning-view-year-label">2026</span> 年度學習項目 ｜ Annual Learning Topics</h2>
+                        <p class="hero-desc">在每日「📚 完成一個學習單元或主題」輸入新學習項目即自動列入今年度清單；重複的學習項目不重複列入，並自動累計學習天數。</p>
+                    </div>
+                    <div class="books-hero-actions">
+                        <div class="books-year-picker">
+                            <label for="learning-year-select" class="books-year-label">年度：</label>
+                            <select id="learning-year-select" class="books-year-select" aria-label="選擇學習項目年份"></select>
+                        </div>
+                        <button type="button" class="btn-secondary" id="copy-learning-btn" title="複製該年度學習項目清單">
+                            <span>📋</span> 複製年度學習項目
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 年度學習 KPI 摘要 -->
+                <div class="kpi-cards-grid books-kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-icon">🎓</span>
+                            <span class="kpi-title">年度學習總項目數</span>
+                        </div>
+                        <div class="kpi-value"><strong id="learning-kpi-count">0</strong> <span class="kpi-unit">個項目</span></div>
+                        <div class="kpi-subtitle">自動去重統計之不重複學習項目</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-icon">🔥</span>
+                            <span class="kpi-title">年度單元完成天數</span>
+                        </div>
+                        <div class="kpi-value"><strong id="learning-kpi-days">0</strong> <span class="kpi-unit">天</span></div>
+                        <div class="kpi-subtitle" id="learning-kpi-sub">持續累積專業與 AI 學習單元</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-icon">💡</span>
+                            <span class="kpi-title">最近學習項目</span>
+                        </div>
+                        <div class="kpi-value books-kpi-latest-val"><strong id="learning-kpi-latest">尚無紀錄</strong></div>
+                        <div class="kpi-subtitle" id="learning-kpi-latest-date">在完成學習單元或主題旁填入項目即可記錄</div>
+                    </div>
+                </div>
+
+                <!-- 手動新增與搜尋工具列 -->
+                <div class="books-toolbar">
+                    <form id="manual-add-learning-form" class="manual-book-form">
+                        <input type="text" id="manual-learning-input" class="form-input" placeholder="➕ 手動新增今年度學習過的項目（重複項目將自動略過）..." autocomplete="off">
+                        <button type="submit" class="btn-primary books-add-btn">加入清單</button>
+                    </form>
+                    <div class="books-search-box">
+                        <input type="text" id="learning-search-input" class="form-input" placeholder="🔍 搜尋已學習項目..." autocomplete="off">
+                    </div>
+                </div>
+
+                <!-- 學習項目卡片清單 -->
+                <div id="learning-list-grid" class="books-grid">
+                    <!-- 由 JS 動態渲染年度學習過的項目 -->
                 </div>
             </div>
         </section>

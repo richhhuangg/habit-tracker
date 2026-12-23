@@ -332,6 +332,11 @@ body.theme-light .date-input::-webkit-calendar-picker-indicator {
     border: 1px solid var(--border-glass);
     gap: 0.4rem;
 }
+@media (max-width: 1024px) {
+    .view-switch-tabs {
+        border-radius: var(--radius-lg);
+    }
+}
 .tab-btn {
     display: inline-flex;
     align-items: center;
